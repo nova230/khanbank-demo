@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ХААН банк</title>
+  <style>
+    :root {
+      --primary: #008040;
+      --primary-hover: #006030;
+      --bg: #f8fafc;
+      --card-bg: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background-color: var(--bg); color: var(--text); padding-bottom: 40px; }
+    
+    .nav { background: var(--card-bg); border-bottom: 1px solid var(--border); padding: 1rem 2rem; display: flex; justify-content: space-between; align-items: center; }
+    .brand { font-size: 1.25rem; font-weight: 700; color: var(--primary); }
+    
+    .wrap { max-width: 900px; margin: 2rem auto; padding: 0 1rem; }
+    h1 { margin-bottom: 1.5rem; font-size: 1.75rem; }
+    h2 { font-size: 1.2rem; margin-bottom: 1rem; }
+    
+    .card { background: var(--card-bg); border: 1px solid var(--border); border-radius: 8px; padding: 1.5rem; margin-bottom: 1.5rem; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+    .card.login { max-width: 400px; margin: 4rem auto; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
+    .grid .card { margin-bottom: 0; }
+    
+    .muted { color: var(--muted); font-size: 0.875rem; }
+    .balance { font-size: 1.8rem; font-weight: bold; margin-top: 0.5rem; }
+    
+    .field { margin-bottom: 1rem; }
+    label { display: block; font-size: 0.875rem; font-weight: 600; margin-bottom: 0.4rem; }
+    input { width: 100%; padding: 0.6rem; border: 1px solid var(--border); border-radius: 6px; font-size: 1rem; }
+    
+    button { background: #e2e8f0; color: var(--text); border: none; padding: 0.6rem 1.2rem; border-radius: 6px; font-weight: 600; cursor: pointer; transition: background 0.2s; }
+    button:hover { background: #cbd5e1; }
+    button.primary { background: var(--primary); color: white; width: 100%; }
+    button.primary:hover { background: var(--primary-hover); }
+    button.danger { background: var(--danger); color: white; }
+    
+    .tabs { display: flex; gap: 0.5rem; }
+    .badge { background: #dcfce7; color: #15803d; padding: 0.2rem 0.6rem; border-radius: 12px; font-size: 0.85rem; }
+    .notice { margin-top: 1rem; background: #f0fdf4; border-left: 4px solid var(--primary); padding: 0.75rem; font-size: 0.85rem; line-height: 1.4; }
+    .error { color: var(--danger); font-size: 0.875rem; margin-top: 0.5rem; }
+    
+    .table { width: 100%; border-collapse: collapse; text-align: left; }
+    .table th, .table td { padding: 0.75rem; border-bottom: 1px solid var(--border); font-size: 0.9rem; }
+    .table th { background: #f1f5f9; color: var(--muted); }
+  </style>
+</head>
+<body>
+
+  <div id="app"></div>
+
+  <script>
+    const APP_NAME = "ХААН банк"; 
+    const KEY = "KHAN_BANK_v1";
+
+    const initial = {
+      users: [
+        { id: 723876, name: "LHAMAA ZOLJARGAL", email: "LHAMAAZOLJARGAL@khanbank", password: "demo123", balance: 250000000, status: "Active" },
+        { id: 2, name: "DORJHAND BORJIGON", email: "dorjhandborjigon@khanbank", password: "962639", balance: 12000, status: "Active" },
+        { id: 3, name: "Tsetsegsvren Yadam", email: "TsetsegsvrenYadam@khanbank", password: "Yadam123", balance: 8500, status: "Active" },
+        { id: 4, name: "Tsend Dayanjav", email: "TsendDayanjav@khanbank", password: "Tsend123", balance: 34000, status: "Active" },
+        { id: 5, name: "Carlos Silva", email: "carlos@novabank", password: "demo123", balance: 5000, status: "Active" }
+      ],
+      transactions: [
+        { id: 1, userId: 723876, type: "Орлого", amount: 10000, status: "Дууссан", date: "20/12/2026" },
+        { id: 2, userId: 723876, type: "Шилжүүлэг", amount: -1500, status: "Дууссан", date: "20/12/2026" },
+        { id: 3, userId: 2, type: "Орлого", amount: 12000, status: "Дууссан", date: "20/12/2026" },
+        { id: 4, userId: 3, type: "Орлого", amount: 8500, status: "Дууссан", date: "20/12/2026" },
+        { id: 5, userId: 4, type: "Орлого", amount: 34000, status: "Дууссан", date: "20/12/2026" },
+        { id: 6, userId: 5, type: "Орлого", amount: 5000, status: "Дууссан", date: "20/12/2026" }
+      ]
+    };
+
+    let db = JSON.parse(localStorage.getItem(KEY) || JSON.stringify(initial));
+    const save = () => localStorage.setItem(KEY, JSON.stringify(db));
+    const app = document.getElementById("app");
+    let current = null;
+
+    function shell(title, body, admin = false) {
+      app.innerHTML = `
+        <div class="nav">
+          <div class="brand">${APP_NAME} <span class="muted">Демо</span></div>
+          <div>${current ? current.name : ""} <button onclick="logout()">Гарах</button></div>
+        </div>
+        <div class="wrap">
+          <h1>${title}</h1>
+          ${body}
+        </div>`;
+    }
+
+    function login() {
+      app.innerHTML = `
+        <div class="wrap">
+          <div class="card login">
+            <h1>${APP_NAME}</h1>
+            <br>
+            <div class="field">
+              <label>Имэйл</label>
+              <input id="email" type="email" value="">
+            </div>
+            <div class="field">
+              <label>Нууц үг</label>
+              <input id="pass" type="password" value="">
+            </div>
+            <button class="primary" onclick="doLogin()">Нэвтрэх</button>
+            <div class="notice"></div>
+            <p id="err" class="error"></p>
+          </div>
+        </div>`;
+    }
+
+    function doLogin() {
+      let e = email.value, p = pass.value;
+      if (e === "admin@khanbank.demo" && p === "admin123") {
+        current = { name: "Администратор", role: "admin" };
+        admin();
+        return;
+      }
+      let u = db.users.find(x => x.email === e && x.password === p);
+      if (!u) { err.textContent = "Нэвтрэх нэр эсвэл нууц үг буруу байна."; return; }
+      if (u.status !== "Active") { err.textContent = "Таны данс түдгэлзсэн байна."; return; }
+      current = { ...u, role: "client" };
+      client();
+    }
+
+    function logout() { current = null; login(); }
+
+    function client() {
+      let u = db.users.find(x => x.id === current.id);
+      let tx = db.transactions.filter(x => x.userId === u.id);
+      let accountId = "#NB" + String(u.id).padStart(7, "0");
+
+      shell("Хяналтын самбар", `
+        <div class="grid">
+          <div class="card">
+            <div class="muted">Боломжит үлдэгдэл</div>
+            <div class="balance">${u.balance.toLocaleString("en-US")} ₮</div>
+          </div>
+          <div class="card">
+            <div class="muted">Төлөв</div>
+            <h2><span class="badge">${u.status}</span></h2>
+          </div>
+          <div class="card">
+            <div class="muted">Дансны дугаар</div>
+            <h2>${accountId}</h2>
+          </div>
+        </div>
+        
+        <div class="card">
+          <h2>Үйлдлүүд</h2>
+          <div class="tabs">
+            <button onclick="deposit()">Орлого хийх</button>
+            <button onclick="transfer()">Шилжүүлэг</button>
+            <button onclick="withdraw()">Мөнгө авах</button>
+          </div>
+        </div>
+        
+        <div class="card">
+          <h2>Гүйлгээний түүх</h2>
+          <table class="table">
+            <tr><th>Огноо</th><th>Гүйлгээний төрөл</th><th>Дүн</th><th>Төлөв</th></tr>
+            ${tx.map(t => `
+              <tr>
+                <td>${t.date}</td>
+                <td>${t.type}</td>
+                <td>${t.amount.toLocaleString("en-US")} ₮</td>
+                <td><span class="badge">${t.status}</span></td>
+              </tr>
+            `).join("")}
+          </table>
+        </div>`);
+    }
+
+    function opForm(title, type) {
+      shell(title, `
+        <div class="card">
+          <div class="field">
+            <label>Дүн (₮)</label>
+            <input id="amount" type="number" min="1">
+          </div>
+          ${type === "Шилжүүлэг" ? '<div class="field"><label>Хүлээн авагчийн имэйл</label><input id="benef" type="email"></div>' : ''}
+          <button class="primary" onclick="submitOp('${type}')">Баталгаажуулах</button>
+          <p class="muted" style="margin-top:10px;">Энэхүү үйлдэл нь симуляци хэлбэрээр хийгдэж байна.</p>
+        </div>`);
+    }
+
+    function deposit() { opForm("Орлого хийх", "Орлого"); }
+    function withdraw() { opForm("Мөнгө авах", "Мөнгө авах"); }
+    function transfer() { opForm("Шилжүүлэг хийх", "Шилжүүлэг"); }
+
+    function showFeeNotice(amount) {
+      shell("Шилжүүлгийн хураамж", `
+        <div class="card">
+          <h2>Шилжүүлгийн хураамж</h2>
+          <br>
+          <p style="line-height:1.5; margin-bottom: 1.5rem;">
+            Эрхэм үйлчлүүлэгч ээ, зээлээ авахаа баталгаажуулахын тулд та банкны данс руугаа мөнгө шилжүүлэхийн тулд 1,500,000₮ төгрөгийн MNT хураамж төлөх шаардлагатай.
+          </p>
+          <button class="primary" onclick="payFees(${amount})">&lt; ШИЛЖҮҮЛГИЙН ТӨЛБӨРИЙГ ТӨЛӨХ&gt;</button>
+        </div>`);
+    }
+
+    function payFees(a) {
+      let u = db.users.find(x => x.id === current.id);
+      u.balance -= a;
+      db.transactions.push({ 
+        id: Date.now(), 
+        userId: u.id, 
+        type: "Мөнгө авах", 
+        amount: -a, 
+        status: "Дууссан", 
+        date: new Date().toLocaleDateString("mn-MN") 
+      });
+      save();
+      alert("Шилжүүлгийн хураамж амжилттай төлөгдлөө.");
+      client();
+    }
+
+    function submitOp(type) {
+      let a = Number(amount.value);
+      let u = db.users.find(x => x.id === current.id);
+      if (!a || a <= 0) return alert("Дүн буруу байна.");
+      if (type !== "Орлого" && a > u.balance) return alert("Үлдэгдэл хүрэлцэхгүй байна.");
+      
+      if (type === "Шилжүүлэг") {
+        let b = db.users.find(x => x.email === benef.value);
+        if (!b) return alert("Хүлээн авагч олдсонгүй.");
+        u.balance -= a;
+        b.balance += a;
+        db.transactions.push({ id: Date.now(), userId: u.id, type: "Шилжүүлэг: " + b.name, amount: -a, status: "Дууссан", date: new Date().toLocaleDateString("mn-MN") });
+        db.transactions.push({ id: Date.now() + 1, userId: b.id, type: "Хүлээн авсан шилжүүлэг", amount: a, status: "Дууссан", date: new Date().toLocaleDateString("mn-MN") });
+        save();
+        client();
+      } else if (type === "Мөнгө авах") {
+        showFeeNotice(a);
+      } else {
+        u.balance += a;
+        db.transactions.push({ id: Date.now(), userId: u.id, type: "Орлого", amount: a, status: "Дууссан", date: new Date().toLocaleDateString("mn-MN") });
+        save();
+        client();
+      }
+    }
+
+    function admin() {
+      shell("Администратор хэсэг", `
+        <div class="grid">
+          <div class="card">
+            <div class="muted">Нийт үйлчлүүлэгч</div>
+            <div class="balance">${db.users.length}</div>
+          </div>
+          <div class="card">
+            <div class="muted">Нийт гүйлгээ</div>
+            <div class="balance">${db.transactions.length}</div>
+          </div>
+          <div class="card">
+            <div class="muted">Нийт үлдэгдэл дүн</div>
+            <div class="balance">${db.users.reduce((s, u) => s + u.balance, 0).toLocaleString("en-US")} ₮</div>
+          </div>
+        </div>
+        
+        <div class="card">
+          <h2>Хэрэглэгчдийн удирдлага</h2>
+          <table class="table">
+            <tr><th>Нэр</th><th>Имэйл</th><th>Үлдэгдэл</th><th>Төлөв</th><th>Үйлдэл</th></tr>
+            ${db.users.map(u => `
+              <tr>
+                <td>${u.name}</td>
+                <td>${u.email}</td>
+                <td>${u.balance.toLocaleString("en-US")} ₮</td>
+                <td>${u.status}</td>
+                <td><button class="${u.status === "Active" ? "danger" : ""}" onclick="toggleUser(${u.id})">${u.status === "Active" ? "Түдгэлзүүлэх" : "Идэвхжүүлэх"}</button></td>
+              </tr>
+            `).join("")}
+          </table>
+        </div>
+        
+        <div class="card">
+          <h2>Бүх гүйлгээ</h2>
+          <table class="table">
+            <tr><th>Огноо</th><th>Хэрэглэгч</th><th>Гүйлгээний төрөл</th><th>Дүн</th><th>Төлөв</th></tr>
+            ${db.transactions.map(t => {
+              let u = db.users.find(x => x.id === t.userId);
+              return `<tr><td>${t.date}</td><td>${u ? u.name : "-"}</td><td>${t.type}</td><td>${t.amount.toLocaleString("en-US")} ₮</td><td>${t.status}</td></tr>`;
+            }).join("")}
+          </table>
+        </div>`);
+    }
+
+    function toggleUser(id) {
+      let u = db.users.find(x => x.id === id);
+      u.status = u.status === "Active" ? "Suspended" : "Active";
+      save();
+      admin();
+    }
+
+    login();
+  </script>
+</body>
+</html>
